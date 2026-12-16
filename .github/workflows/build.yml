@@ -2,47 +2,35 @@
 name: build
 
 on:
-  workflow_dispatch:
   push:
     branches: [main, master]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 8.6
-          cache-disabled: true
+          gradle-version: '8.6'
 
-      - name: Extract project
-        run: unzip -o bbs-ai-studio.zip
-
-      - name: Fix Loom version
-        run: sed -i "s/1.5-SNAPSHOT/1.6.5/" bbs-ai-studio/build.gradle
-
-      - name: Add Maven mirror
-        run: |
-          sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" bbs-ai-studio/settings.gradle bbs-ai-studio/build.gradle
-
-      - name: Build Minecraft mod
-        working-directory: bbs-ai-studio
+      - name: Build BBS AI Studio
         run: gradle build --no-daemon
 
-      - name: Upload JAR
+      - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: bbs-ai-studio-jar
-          path: bbs-ai-studio/build/libs/bbs-ai-studio-0.1.0.jar
+          path: build/libs/bbs-ai-studio-0.1.0.jar
+          if-no-files-found: error
           
