@@ -25,20 +25,50 @@ jobs:
         with:
           gradle-version: '8.6'
 
-      - name: Extract BBS project
+      - name: Find and extract BBS project
+        id: extract
+        shell: bash
         run: |
-          unzip -o bbs.zip -d extracted
-          test -f extracted/bss/build.gradle
-          test -f extracted/bss/settings.gradle
+          if [ -f bbs.zip ]; then
+            ARCHIVE="bbs.zip"
+          elif [ -f bbs-updated.zip ]; then
+            ARCHIVE="bbs-updated.zip"
+          else
+            ARCHIVE=$(find . -maxdepth 1 -type f -name 'bbs*.zip' | head -n 1)
+          fi
+
+          if [ -z "$ARCHIVE" ]; then
+            echo "ERROR: No BBS ZIP archive found!"
+            exit 1
+          fi
+
+          echo "Using archive: $ARCHIVE"
+          mkdir -p extracted
+          unzip -oq "$ARCHIVE" -d extracted
+
+          PROJECT_DIR=$(find extracted -type f -name build.gradle -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: build.gradle not found!"
+            exit 1
+          fi
+
+          if [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
+            echo "ERROR: settings.gradle not found!"
+            exit 1
+          fi
+
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Project found at: $PROJECT_DIR"
 
       - name: Build BBS AI Studio
-        working-directory: extracted/bss
+        working-directory: ${{ steps.extract.outputs.project_dir }}
         run: gradle build --no-daemon
 
       - name: Upload BBS AI Studio JAR
         uses: actions/upload-artifact@v4
         with:
           name: bbs-ai-studio-jar
-          path: extracted/bss/build/libs/*.jar
+          path: ${{ steps.extract.outputs.project_dir }}/build/libs/*.jar
           if-no-files-found: error
           
