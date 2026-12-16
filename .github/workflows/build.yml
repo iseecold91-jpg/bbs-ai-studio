@@ -28,10 +28,14 @@ jobs:
 
       - name: Extract project
         run: unzip -o bbs-ai-studio.zip
-        
+
       - name: Fix Loom version
         run: sed -i "s/1.5-SNAPSHOT/1.6.5/" bbs-ai-studio/build.gradle
-        
+
+      - name: Add Maven mirror
+        run: |
+          sed -i "s|mavenCentral()|maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()|g" bbs-ai-studio/settings.gradle bbs-ai-studio/build.gradle
+
       - name: Build Minecraft mod
         working-directory: bbs-ai-studio
         run: gradle build --no-daemon
